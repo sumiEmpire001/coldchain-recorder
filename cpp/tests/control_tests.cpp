@@ -6,17 +6,16 @@ int main(){
  Recorder r(Settings(2,8,30,10));
  Report first=r.record(0,10);
  assert(first.valid&&first.out_of_range&&!first.alarm);
+ assert(r.record(10,10).valid&&!r.record(20,10).alarm);
  Report alarm=r.record(30,10);
- assert(!alarm.valid&&alarm.alarm); // gap exceeds configured 10 seconds
- Report recovered=r.record(31,10);
- assert(recovered.valid&&recovered.out_of_range&&!recovered.alarm);
- assert(r.record(61,10).alarm);
- Report in_range=r.record(62,5);
- assert(in_range.valid&&!in_range.alarm&&!in_range.out_of_range);
- Report invalid=r.record(62,5);
+ assert(alarm.valid&&alarm.alarm&&alarm.excursion_seconds==30);
+ Report recovered=r.record(31,5);
+ assert(recovered.valid&&!recovered.alarm&&!recovered.out_of_range);
+ assert(r.record(32,10).excursion_seconds==0);
+ Report invalid=r.record(32,10);
  assert(!invalid.valid&&invalid.alarm);
- assert(!r.record(63,std::numeric_limits<double>::quiet_NaN()).valid);
- assert(r.record(64,10).valid);
+ assert(!r.record(33,std::numeric_limits<double>::quiet_NaN()).valid);
+ assert(r.record(34,10).valid);
  Recorder immediate(Settings(2,8,0,120));
  assert(immediate.record(1,9).alarm);
  Recorder bad(Settings(10,2));
