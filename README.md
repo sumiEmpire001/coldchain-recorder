@@ -1,6 +1,6 @@
 # coldchain-recorder
 
-Temperature-excursion tracking with configurable acceptable range, duration-based alarms and recovery resets. In-memory prototype only: not certified for medical or food cold-chain monitoring, and missing readings are not automatically detected.
+Temperature-excursion tracking with configurable acceptable range, duration-based alarms and recovery resets. In-memory prototype only: not certified for medical or food cold-chain monitoring.
 
 ## Requirements and tests
 
@@ -10,37 +10,17 @@ Python 3.10+; standard library only.
 python -m unittest discover -s tests -v
 ```
 
-## Example
+The Python implementation is preserved. Its timestamp model remains strict and does not infer missing readings; the C++ device core adds an explicit sample-gap watchdog.
 
-```python
-from core import ColdChainRecorder
-recorder = ColdChainRecorder()
-print(recorder.record(0, 9))
-print(recorder.record(300, 9))
-```
+## Arduino / ESP32 C++ implementation
 
-GitHub Actions runs the unit tests across Python 3.10, 3.12 and 3.13. Check CI status before treating a push as verified.
+The C++11 recorder at `arduino/ColdChainRecorder/src/ColdChainRecorder.h` tracks excursions and now detects missing samples. The default maximum gap is 120 seconds. A gap returns an invalid, alarm-worthy report and breaks excursion continuity; the timestamp is resynchronised so a fresh subsequent reading can restore monitoring. Invalid temperatures and duplicate/out-of-order timestamps remain alarm-worthy. Configure the gap based on the actual sampling cadence and risk assessment.
 
-## C++ Arduino / ESP32 implementation
+The `IndicatorDemo` potentiometer simulates temperature and an LED indicates an advisory alarm; it does not use a calibrated probe. Uno pins A0/D8; classic ESP32 GPIO34/GPIO18. Add a calibrated sensor, persistent event log, reliable clock, independent alarm path and power-failure monitoring for real deployments. **Not approved for medication, vaccines, food safety or regulated cold-chain use.**
 
-The Python recorder is retained. An Arduino-compatible C++11 recorder at
-`arduino/ColdChainRecorder/src/ColdChainRecorder.h` tracks temperature
-excursions, delay before alarm and return-to-range. Invalid or out-of-order
-readings produce an alarm-worthy invalid status for investigation.
-
-`arduino/ColdChainRecorder/examples/IndicatorDemo` simulates temperatures
-using a potentiometer and indicates the advisory alarm with an LED. It does
-not use a calibrated temperature sensor. Pin mapping: Uno A0/D8; classic
-ESP32 GPIO34/GPIO18. Add an actual calibrated temperature probe, logger,
-clock, retained storage and independent alarm system for real monitoring.
-
-C++ local verification:
 ```sh
-cmake -S . -B build
-cmake --build build
+cmake -S . -B build && cmake --build build
 ctest --test-dir build --output-on-failure
 ```
-GitHub Actions attempts host C++ and Uno/ESP32 firmware builds. Real devices,
-sensor wiring, power interruptions, storage and long-duration timing are
-untested. **Not approved for medication, vaccines, food safety or other
-regulated cold-chain use.**
+
+Host tests cover excursion timing, recovery, invalid readings and missing-sample detection. Physical sensors, calibration, storage, power interruption and real cold-chain operation remain unverified.
