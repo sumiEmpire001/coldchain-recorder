@@ -1,46 +1,16 @@
 # coldchain-recorder
 
-Temperature-excursion tracking with configurable acceptable range, duration-based alarms and recovery resets. In-memory prototype only: not certified for medical or food cold-chain monitoring, and missing readings are not automatically detected.
+Temperature-excursion tracking with configurable acceptable range, duration-based alarms and recovery resets. In-memory prototype only: not certified for medical or food cold-chain monitoring.
 
-## Requirements and tests
-
-Python 3.10+; standard library only.
+## Tests
 
 ```bash
 python -m unittest discover -s tests -v
+cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on-failure
 ```
 
-## Example
+## Arduino / ESP32 C++ implementation
 
-```python
-from core import ColdChainRecorder
-recorder = ColdChainRecorder()
-print(recorder.record(0, 9))
-print(recorder.record(300, 9))
-```
+The Python recorder and existing C++ temperature-excursion recorder are retained. A new `SampleWatchdog.h` detects missing temperature samples independently of excursion duration. It starts unhealthy, latches invalid or stale samples, and recovers only after a valid sample. Timeout configuration is bounded below half the uint32 clock range; elapsed-time arithmetic is rollover-safe.
 
-GitHub Actions runs the unit tests across Python 3.10, 3.12 and 3.13. Check CI status before treating a push as verified.
-
-## C++ Arduino / ESP32 implementation
-
-The Python recorder is retained. An Arduino-compatible C++11 recorder at
-`arduino/ColdChainRecorder/src/ColdChainRecorder.h` tracks temperature
-excursions, delay before alarm and return-to-range. Invalid or out-of-order
-readings produce an alarm-worthy invalid status for investigation.
-
-`arduino/ColdChainRecorder/examples/IndicatorDemo` simulates temperatures
-using a potentiometer and indicates the advisory alarm with an LED. It does
-not use a calibrated temperature sensor. Pin mapping: Uno A0/D8; classic
-ESP32 GPIO34/GPIO18. Add an actual calibrated temperature probe, logger,
-clock, retained storage and independent alarm system for real monitoring.
-
-C++ local verification:
-```sh
-cmake -S . -B build
-cmake --build build
-ctest --test-dir build --output-on-failure
-```
-GitHub Actions attempts host C++ and Uno/ESP32 firmware builds. Real devices,
-sensor wiring, power interruptions, storage and long-duration timing are
-untested. **Not approved for medication, vaccines, food safety or other
-regulated cold-chain use.**
+Host tests cover startup, timeout boundary, invalid sample, recovery and millis rollover. The existing potentiometer/LED example uses Uno A0/D8 or classic ESP32 GPIO34/18. Add a calibrated probe, retained logging and an independent alarm system for real monitoring. This project is not approved for medication, vaccines, food safety or regulated cold-chain use; hardware and calibration remain unverified.
