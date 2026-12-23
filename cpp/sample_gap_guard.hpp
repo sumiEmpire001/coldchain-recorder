@@ -3,7 +3,7 @@
 namespace coldchain {
 class SampleGapGuard {
  public:
-  explicit SampleGapGuard(uint32_t max_gap_ms): max_gap_(max_gap_ms), seen_(false), fault_(false), last_(0) {}
+  explicit SampleGapGuard(uint32_t max_gap_ms): max_gap_(max_gap_ms), last_(0), seen_(false), fault_(false) {}
   bool observe(uint32_t now_ms) {
     if (max_gap_ == 0 || max_gap_ >= 0x80000000UL) return trip();
     if (!seen_) { seen_=true; last_=now_ms; return true; }
