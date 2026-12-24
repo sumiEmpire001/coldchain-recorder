@@ -21,5 +21,5 @@ int main(){
  assert(!latch.acknowledge(false,true)&&latch.active());
  assert(latch.acknowledge(true,true)&&!latch.active());
  latch.observe(invalid);assert(latch.active());
- assert(!latch.acknowledge(true,true)==false); // acknowledgement is explicit after safe recovery
+ assert(latch.acknowledge(true,true)&&!latch.active()); // explicit acknowledgement after safe recovery
 }
