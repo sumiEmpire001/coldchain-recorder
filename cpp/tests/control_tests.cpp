@@ -13,7 +13,12 @@ int main(){
  assert(r.record(34,10).valid);
  Recorder immediate(Settings(2,8,0));assert(immediate.record(1,9).alarm);
  Recorder bad(Settings(10,2));assert(!bad.record(1,5).valid);
-
+ Recorder rollover(Settings(2,8,20));
+ assert(rollover.record(0xfffffff0UL,10).valid);
+ Report wrapped_alarm=rollover.record(4,10);
+ assert(wrapped_alarm.valid&&wrapped_alarm.alarm&&wrapped_alarm.excursion_seconds==20);
+ assert(!rollover.record(3,10).valid);
+ assert(!valid_settings(Settings(2,8,0x80000000UL)));
  AlarmLatch latch;
  assert(!latch.active());
  latch.observe(alarm);assert(latch.active());
@@ -21,5 +26,5 @@ int main(){
  assert(!latch.acknowledge(false,true)&&latch.active());
  assert(latch.acknowledge(true,true)&&!latch.active());
  latch.observe(invalid);assert(latch.active());
- assert(latch.acknowledge(true,true)&&!latch.active()); // explicit acknowledgement after safe recovery
+ assert(latch.acknowledge(true,true)&&!latch.active());
 }
