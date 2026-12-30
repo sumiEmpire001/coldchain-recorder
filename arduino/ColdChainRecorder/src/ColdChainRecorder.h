@@ -11,12 +11,13 @@ struct Report {
  bool valid,out_of_range,alarm;uint32_t excursion_seconds;
  Report(bool v,bool out,bool a,uint32_t t):valid(v),out_of_range(out),alarm(a),excursion_seconds(t){}
 };
-inline bool valid_settings(const Settings&s){return isfinite(s.min_c)&&isfinite(s.max_c)&&s.min_c<s.max_c;}
+inline bool valid_settings(const Settings&s){return isfinite(s.min_c)&&isfinite(s.max_c)&&s.min_c<s.max_c&&s.alarm_after_seconds<0x80000000UL;}
 class Recorder {
  public:
  explicit Recorder(Settings settings=Settings()):settings_(settings),has_last_(false),has_start_(false),last_(0),excursion_start_(0){}
  Report record(uint32_t timestamp,double temperature_c){
-  if(!valid_settings(settings_)||(has_last_&&timestamp<=last_)||!isfinite(temperature_c))return Report(false,true,true,0);
+  const uint32_t since_last=timestamp-last_;
+  if(!valid_settings(settings_)||(has_last_&&(since_last==0||since_last>=0x80000000UL))||!isfinite(temperature_c))return Report(false,true,true,0);
   bool outside=temperature_c<settings_.min_c||temperature_c>settings_.max_c;
   if(outside&&!has_start_){has_start_=true;excursion_start_=timestamp;}
   uint32_t duration=outside?timestamp-excursion_start_:0;
