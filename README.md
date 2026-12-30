@@ -12,7 +12,7 @@ python -m unittest discover -s tests -v
 
 ## C++ Arduino / ESP32 implementation
 
-The Python recorder is retained. The C++11 recorder at `arduino/ColdChainRecorder/src/ColdChainRecorder.h` tracks temperature excursions and delayed alarms. Its `AlarmLatch` companion keeps an alarm asserted after an excursion or invalid reading. An acknowledgement is rejected unless the caller confirms both sensor health and an in-range temperature. The latch is RAM-only and resets on power loss; production systems need a retained alarm record and independent alarm output.
+The Python recorder is retained. The C++11 recorder at `arduino/ColdChainRecorder/src/ColdChainRecorder.h` tracks temperature excursions and delayed alarms. It uses unsigned modular timestamp deltas to accept normal uint32 seconds rollover while rejecting duplicate, backwards/ambiguous intervals and configurations at or beyond half-range. Its `AlarmLatch` companion keeps an alarm asserted after an excursion or invalid reading. Acknowledgement requires both healthy sensor status and an in-range temperature.
 
 The IndicatorDemo simulates temperature using a potentiometer and an LED; it is not a calibrated probe. Uno: A0/D8; classic ESP32: GPIO34/GPIO18. Add a calibrated sensor, reliable clock, retained storage and independent alarm hardware for any real monitoring.
 
@@ -22,4 +22,4 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-The host tests cover invalid readings, alarm latching, rejected acknowledgement and safe acknowledgement. No hardware, power-loss, calibration or long-duration test has been performed. **Not approved for medication, vaccines, food safety or other regulated cold-chain use.**
+The host tests cover invalid readings, alarm latching, rejected acknowledgement, safe acknowledgement and uint32 timestamp rollover. No hardware, power-loss, calibration or long-duration test has been performed. **Not approved for medication, vaccines, food safety or other regulated cold-chain use.**
